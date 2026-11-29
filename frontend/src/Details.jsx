@@ -283,36 +283,46 @@ function Reference({ R }) {
 /* ---------- window replay: threads branch from the file to every 4-second window ---------- */
 function Replay({ r }) {
   const setTip = useContext(TipCtx);
-  const narrow = innerWidth < 700;                                               // phones: one narrower column, so text stays readable
-  const ws = r.windows.slice(0, 24), RW = narrow ? 560 : 1100, row = 34, top = 14, rx = narrow ? 40 : 70;
-  const per = ws.length > 12 && !narrow ? Math.ceil(ws.length / 2) : ws.length;  // one column, or two when long
-  const H2 = top * 2 + per * row, cx0 = narrow ? 180 : ws.length > 12 ? 300 : 420, cw = narrow ? 370 : ws.length > 12 ? 330 : 560;
-  const pos = (i) => ({ x: cx0 + Math.floor(i / per) * 380, y: top + (i % per) * row });
+  const narrow = innerWidth < 700;                     // phones: microphone on the left, one column
+  const ws = r.windows.slice(0, 24), row = 40, top = 10;
+  const per = narrow ? ws.length : Math.ceil(ws.length / 2);   // first half on the left, the rest on the right
+  const RW = narrow ? 560 : 1100, H2 = top * 2 + per * row, mx = narrow ? 50 : RW / 2, my = H2 / 2, cw = narrow ? 400 : 360;
+  const card = (i) => {
+    const right = narrow || i >= per, k = right ? i - (narrow ? 0 : per) : i;
+    const x = narrow ? 140 : right ? mx + 140 : mx - 140 - cw;
+    return { x, y: top + k * row, right, edge: right ? x : x + cw };
+  };
   return (
     <svg viewBox={`0 0 ${RW} ${H2}`} className="plot replay" onPointerLeave={() => setTip(null)}>
-      <circle cx={rx} cy={H2 / 2} r="16" className="root" />
-      <text x={rx} y={H2 / 2 + 34} textAnchor="middle" className="ax">this file</text>
       {ws.map((w, i) => {
-        const { x, y } = pos(i), yc = y + row / 2 - 3, human = w.p_real >= 0.5, c = !w.speech ? "#b9ad92" : human ? HUMAN : AI;
-        const d = `M${rx + 16} ${H2 / 2} C ${rx + (narrow ? 70 : 140)} ${H2 / 2}, ${x - (narrow ? 70 : 150)} ${yc}, ${x} ${yc}`;
+        const { x, y, right, edge } = card(i), yc = y + row / 2 - 3, sx = mx + (right ? 30 : -30);
+        const c = !w.speech ? "#b9ad92" : w.p_real >= 0.5 ? HUMAN : AI, bend = (edge - sx) * 0.5;
+        const d = `M${sx} ${my} C ${sx + bend} ${my}, ${edge - bend} ${yc}, ${edge} ${yc}`;
         const tip = { title: `${w.t0}–${w.t1} s: ${pct(w.p_real)} human`, color: c, lines: [
-          !w.speech ? "Mostly silence: replayed for completeness but left out of the final score."
-            : human ? "This window sounded like a real person." : "This window sounded like a cloned or synthetic voice.",
+          !w.speech ? "Mostly silence: shown for completeness but left out of the final score."
+            : w.p_real >= 0.5 ? "This window sounded like a real person." : "This window sounded like a cloned or synthetic voice.",
           i > 0 ? `Compared with the window before: ${fmt((w.p_real - ws[i - 1].p_real) * 100, 0)} points.` : "The first window of the recording.",
           "The final verdict is the middle value of all speech windows, so one odd window cannot flip it alone."] };
         return (
           <g key={i} onPointerMove={(e) => setTip({ ...tip, x: e.clientX, y: e.clientY })}>
-            <motion.path d={d} fill="none" stroke={c} strokeWidth="1.6" opacity=".7" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
-              transition={{ duration: 0.9, delay: 0.3 + i * 0.12, ease: [0.3, 0.7, 0.2, 1] }} />
-            <motion.g initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 90, damping: 15, delay: 0.9 + i * 0.12 }}>
-              <rect x={x} y={y + 2} width={cw} height={row - 10} rx="8" fill="#fffaf0" stroke={c} strokeWidth="1.4" />
-              <rect x={x} y={y + 2} width={cw * w.p_real} height={row - 10} rx="8" fill={c} opacity=".12" />
+            <motion.path d={d} fill="none" stroke={c} strokeWidth="1.5" opacity=".55" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+              transition={{ duration: 0.9, delay: 0.3 + i * 0.1, ease: [0.3, 0.7, 0.2, 1] }} />
+            <motion.g initial={{ opacity: 0, x: right ? -14 : 14 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 90, damping: 15, delay: 0.8 + i * 0.1 }}>
+              <rect x={x} y={y + 4} width={cw} height={row - 14} rx="8" fill="#fffaf0" stroke={c} strokeWidth="1.3" />
+              <rect x={x} y={y + 4} width={cw * w.p_real} height={row - 14} rx="8" fill={c} opacity=".1" />
               <text x={x + 12} y={yc + 4} className="rt">{w.t0}–{w.t1} s</text>
               <text x={x + cw - 12} y={yc + 4} textAnchor="end" className="rt" style={{ fill: c }}>{w.speech ? `${pct(w.p_real)} human` : "quiet"}</text>
             </motion.g>
           </g>
         );
       })}
+      <g transform={`translate(${mx} ${my})`}>
+        <circle r="30" className="root" />
+        <g fill="none" stroke="#8d6223" strokeWidth="2.4" strokeLinecap="round">
+          <rect x="-6.5" y="-15" width="13" height="20" rx="6.5" fill="#f3e3bf" />
+          <path d="M-11.5 -1.5 a11.5 11.5 0 0 0 23 0 M0 10 v6 M-6 16 h12" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -354,7 +364,7 @@ function Card({ title, note, children, i, wide }) {
 export default function Details({ r }) {
   const d = r.diagnostics, n = d?.layer_drop?.length || 0;
   const cards = [
-    ["Window replay", "The file branches into its 4-second windows, replayed in order. Hover a window for what it means.", <Replay r={r} />, true],
+    ["Window replay", "The recording splits into its 4-second windows: the first half on the left, the rest on the right. Hover a window for what it means.", <Replay r={r} />, true],
     ["Confidence over time", "Each point is a 4-second window. Hover a point to see what it means.", <Timeline r={r} />],
     d && ["Spectrogram", "What the recording contains, pitch by moment, with the model's opinion of each window on top.", <Spectrogram d={d} />],
     d && ["Which frequencies, when", "Each cell: how much one 1 kHz band at one moment pushed the verdict. Blue is evidence for human, red for AI.", <BandMap d={d} />],
