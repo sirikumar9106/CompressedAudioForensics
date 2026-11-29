@@ -4,10 +4,15 @@ import Logo, { IntroMark } from "./Logo.jsx";
 import Waves from "./Waves.jsx";
 import Details, { TipLayer } from "./Details.jsx";
 import Busy from "./Process.jsx";
+import Deep from "./Deep.jsx";
 
 export const flow = { type: "spring", stiffness: 90, damping: 19, mass: 1.1 };   // water-like settle
 const ORDER = { home: 0, result: 1, details: 2 };
-const fromHash = () => ({ "#/result": "result", "#/details": "details" })[location.hash] || "home";
+// "#/details/layers" = the details page with the layers card flipped open
+const fromHash = () => {
+  const [, p, card] = location.hash.split("/");
+  return { p: ["result", "details"].includes(p) ? p : "home", card: p === "details" ? card || null : null };
+};
 const go = (p) => { location.hash = p === "home" ? "" : "/" + p; };
 
 // Pages sit on one horizontal track; forward slides left, back slides right.
@@ -37,6 +42,10 @@ const Chip = ({ s }) => s[0] === "unknown"
 export default function App() {
   const [page, setPage] = useState("home");
   const [dir, setDir] = useState(1);
+  const [card, setCard] = useState(null);
+  const [cardMode, setCardMode] = useState("flip");
+  const lastCard = useRef(null); if (card) lastCard.current = card;   // the card a closing page flips back into
+  useEffect(() => { document.body.style.overflow = card ? "hidden" : ""; }, [card]);
   const [intro, setIntro] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [busy, setBusy] = useState(false);
   const [finish, setFinish] = useState(false);
@@ -49,8 +58,11 @@ export default function App() {
   useEffect(() => {
     if (location.hash) history.replaceState(null, "", location.pathname);   // results live in memory only
     const sync = () => {
-      let p = fromHash();
-      if (p !== "home" && !resRef.current) { p = "home"; history.replaceState(null, "", location.pathname); }
+      let { p, card: c } = fromHash();
+      if (p !== "home" && !resRef.current) { p = "home"; c = null; history.replaceState(null, "", location.pathname); }
+      setCardMode(p === "details" ? "flip" : "slide");          // Back flips a card shut; leaving the page slides it away
+      setCard(c);
+      if (p === pageRef.current) return;                         // only a card opened or closed: keep the scroll position
       setDir(Math.sign(ORDER[p] - ORDER[pageRef.current]) || 1);
       pageRef.current = p; setPage(p); scrollTo(0, 0);
     };
@@ -101,8 +113,8 @@ export default function App() {
 
       <AnimatePresence>
         {!intro && page !== "home" && (
-          <motion.nav className="nav" key="nav" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={flow}>
-            <button className="glass-btn round" onClick={() => go(page === "details" ? "result" : "home")} title="Back">
+          <motion.nav className={"nav" + (card ? " over" : "")} key="nav" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={flow}>
+            <button className="glass-btn round" onClick={() => go(card ? "details" : page === "details" ? "result" : "home")} title="Back">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg><span>Back</span>
             </button>
             <button className="glass-btn round" onClick={newCheck} title="Start a new check">
@@ -118,10 +130,14 @@ export default function App() {
             initial={intro ? false : "enter"} animate="center" exit="exit" transition={flow}>
             {page === "home" && <Home onCheck={check} show={!intro} form={form} setForm={setForm} />}
             {page === "result" && res && <Result r={res} onNew={newCheck} />}
-            {page === "details" && res && <Details r={res} />}
+            {page === "details" && res && <Details r={res} onOpen={(id) => go("details/" + id)} />}
           </motion.main>
         </AnimatePresence>
       </div>
+
+      <AnimatePresence custom={{ id: lastCard.current, mode: cardMode }}>
+        {card && page === "details" && res && <Deep key={card} id={card} r={res} />}
+      </AnimatePresence>
 
       <AnimatePresence>{busy && <Busy key="busy" done={finish} model={modelName(form.model)} source={form.src[0] === "unknown" ? "the file's own compression" : form.src[1]} />}</AnimatePresence>
     </TipLayer>
