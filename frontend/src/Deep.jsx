@@ -363,33 +363,28 @@ function DeepBody({ id, r }) {
 
 const rectOf = (id) => {
   const r = document.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect();
-  return r ? { left: r.left, top: r.top, width: r.width, height: r.height }
-    : { left: innerWidth * 0.3, top: innerHeight * 0.3, width: innerWidth * 0.4, height: innerHeight * 0.4 };
+  return r || { left: innerWidth * 0.3, top: innerHeight * 0.3, width: innerWidth * 0.4, height: innerHeight * 0.4 };
 };
-const flipEase = [0.45, 0.05, 0.25, 1];
-const full = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
-// custom = { id, mode }: mode "flip" (Back turns the page over into its card) or "slide" (home slides it away)
-const flipVariants = {
-  closed: ({ id }) => ({ ...rectOf(id), rotateY: 180, x: 0, scale: 1 }),   // on top of its card, turned so the card face shows
-  open: ({ id }) => {
-    const c = rectOf(id), f = full();
-    return { left: [c.left, 0, 0], top: [c.top, 0, 0], width: [c.width, f.width, f.width], height: [c.height, f.height, f.height],
-      rotateY: [180, 90, 0], transition: { duration: 1.15, times: [0, 0.5, 1], ease: flipEase } };
-  },
-  gone: ({ id, mode }) => {
-    if (mode === "slide") return { x: "-105vw", scale: 0.9, transition: { type: "spring", stiffness: 90, damping: 19, mass: 1.1 } };
-    const c = rectOf(id), f = full();
-    return { left: [0, 0, c.left], top: [0, 0, c.top], width: [f.width, f.width, c.width], height: [f.height, f.height, c.height],
-      rotateY: [0, 90, 180], transition: { duration: 1.1, times: [0, 0.5, 1], ease: flipEase } };
-  },
+/** Where the page sits when it is "inside" its card: shrunk onto the card and turned edge-on. Transforms only, so it stays smooth. */
+const onCard = (id) => {
+  const c = rectOf(id);
+  return { rotateY: -90, scale: c.width / innerWidth, x: c.left + c.width / 2 - innerWidth / 2, y: c.top + c.height / 2 - innerHeight / 2 };
+};
+// The card on the details page turns its first 90 degrees (Details.jsx); this page turns the last 90 and grows, and the reverse on Back.
+export const FLIP = { half: 0.4, page: 0.75 };
+const pageVariants = {
+  closed: ({ id }) => onCard(id),
+  open: { rotateY: 0, scale: 1, x: 0, y: 0, transition: { delay: FLIP.half - 0.02, duration: FLIP.page, ease: [0.16, 0.8, 0.3, 1] } },
+  gone: ({ id, mode }) => mode === "slide"
+    ? { x: "-105vw", scale: 0.9, rotateY: 0, transition: { type: "spring", stiffness: 90, damping: 19, mass: 1.1 } }
+    : { ...onCard(id), transition: { duration: 0.55, ease: [0.6, 0, 0.84, 0.2] } },
 };
 
 export default function Deep({ id, r }) {
-  const card = cardList(r).find((c) => c[0] === id);
   return (
-    <motion.div className="deep" custom={{ id, mode: "flip" }} variants={flipVariants} initial="closed" animate="open" exit="gone" style={{ transformPerspective: 2400 }}>
-      <div className="face front"><div className="chart glass pop"><h3>{card[1]}</h3><p className="note">{card[2]}</p>{card[3]}</div></div>
-      <div className="face back"><div className="scroll"><DeepBody id={id} r={r} /></div></div>
+    <motion.div className="deep" custom={{ id, mode: "flip" }} variants={pageVariants} initial="closed" animate="open" exit="gone"
+      style={{ transformPerspective: 2200 }}>
+      <div className="scroll"><DeepBody id={id} r={r} /></div>
     </motion.div>
   );
 }

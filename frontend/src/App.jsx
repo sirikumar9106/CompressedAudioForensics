@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import Logo, { IntroMark } from "./Logo.jsx";
-import Waves from "./Waves.jsx";
+import Logo, { IntroMark, calm } from "./Logo.jsx";
+import Waves, { waves } from "./Waves.jsx";
 import Details, { TipLayer } from "./Details.jsx";
 import Busy from "./Process.jsx";
 import Deep from "./Deep.jsx";
@@ -49,6 +49,8 @@ export default function App() {
   const [intro, setIntro] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [busy, setBusy] = useState(false);
   const [finish, setFinish] = useState(false);
+  // While the intro or the checking overlay covers the page, everything behind it rests, so the overlay alone gets the frames.
+  useEffect(() => { waves.paused = calm.on = busy || intro; document.body.classList.toggle("calm", busy); }, [busy, intro]);
   const [res, setRes] = useState(null);
   const [form, setForm] = useState({ file: null, model: "voxtrace-wild", src: SOURCES[0] });   // kept when going Back
   const newCheck = () => { setForm((f) => ({ ...f, file: null })); go("home"); };              // New check clears the audio
@@ -91,7 +93,7 @@ export default function App() {
       <Waves />
       <AnimatePresence>
         {intro && (
-          <motion.div className="intro" key="intro" onClick={() => setIntro(false)} exit={{ backdropFilter: "blur(0px)", backgroundColor: "rgba(250,244,231,0)" }} transition={{ duration: 0.9 }}>
+          <motion.div className="intro" key="intro" onClick={() => setIntro(false)} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.4, 0, 0.2, 1] }}>
             <IntroMark size={190} />
             <motion.h1 layoutId="word" className="word big">
               {[..."VoxTrace"].map((c, i) => (
@@ -126,11 +128,11 @@ export default function App() {
 
       <div className="stage">
         <AnimatePresence initial={false} custom={dir} mode="popLayout">
-          <motion.main key={page} className={"page pg-" + page} custom={dir} variants={slide}
+          <motion.main key={page} className={"page pg-" + page} custom={dir} variants={slide} style={{ willChange: "transform" }}
             initial={intro ? false : "enter"} animate="center" exit="exit" transition={flow}>
             {page === "home" && <Home onCheck={check} show={!intro} form={form} setForm={setForm} />}
             {page === "result" && res && <Result r={res} onNew={newCheck} />}
-            {page === "details" && res && <Details r={res} onOpen={(id) => go("details/" + id)} />}
+            {page === "details" && res && <Details r={res} open={card} onOpen={(id) => go("details/" + id)} />}
           </motion.main>
         </AnimatePresence>
       </div>

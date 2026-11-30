@@ -352,12 +352,15 @@ export function Acoustic({ a }) {
 }
 
 /* ---------- page ---------- */
-function Card({ id, title, note, children, i, wide, onOpen }) {
+function Card({ id, title, note, children, i, wide, onOpen, flipped }) {
   const open = onOpen && (() => onOpen(id));
   return (
     <motion.article data-card={id} className={"chart glass pop" + (wide ? " wide" : "") + (open ? " openable" : "")}
       initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: "-40px" }}
-      transition={{ type: "spring", stiffness: 80, damping: 18, delay: (i % 2) * 0.08 }}
+      animate={{ rotateY: flipped ? 90 : 0 }} style={{ transformPerspective: 1400 }}
+      transition={{ type: "spring", stiffness: 80, damping: 18, delay: (i % 2) * 0.08,
+        // turning over: the first half of the flip, then the page takes over; turning back waits for the page to fold in
+        rotateY: flipped ? { duration: 0.4, ease: [0.5, 0, 0.85, 0.35] } : { delay: 0.5, duration: 0.6, ease: [0.15, 0.65, 0.3, 1] } }}
       onClick={open} onKeyDown={(e) => open && e.key === "Enter" && open()} tabIndex={open ? 0 : undefined} role={open ? "button" : undefined}>
       <h3>{title}{open && <span className="more">Open in detail</span>}</h3><p className="note">{note}</p>{children}
     </motion.article>
@@ -397,7 +400,7 @@ export function LayerBars({ d, n }) {
       `The model normally gives this layer ${pct(d.layer_weight[i])} of its attention. Rank ${rank} of ${n} for this file.`] })} />;
 }
 
-export default function Details({ r, onOpen }) {
+export default function Details({ r, onOpen, open }) {
   const d = r.diagnostics;
   return (
     <section className="details">
@@ -406,7 +409,7 @@ export default function Details({ r, onOpen }) {
       </div>
       <div className="charts">
         {cardList(r).map(([id, t, nt, c, wide], i) => (
-          <Card key={id} id={id} title={t} note={nt} i={i} wide={wide} onOpen={OPENABLE.includes(id) ? onOpen : null}>{c}</Card>
+          <Card key={id} id={id} title={t} note={nt} i={i} wide={wide} flipped={open === id} onOpen={OPENABLE.includes(id) ? onOpen : null}>{c}</Card>
         ))}
       </div>
       {!d && <p className="muted center">Detailed diagnostics are available for the VoxTrace models only.</p>}

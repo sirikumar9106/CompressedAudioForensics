@@ -16,9 +16,7 @@ export default function Busy({ model, source, done }) {
 
   return (
     <motion.div className="busy" role="status" aria-live="polite"
-      initial={{ backdropFilter: "blur(0px)", backgroundColor: "rgba(250,244,231,0)" }}
-      animate={{ backdropFilter: "blur(14px)", backgroundColor: "rgba(250,244,231,.55)" }}
-      exit={{ backdropFilter: "blur(0px)", backgroundColor: "rgba(250,244,231,0)" }} transition={{ duration: 0.7 }}>
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}>
       <motion.div className="busy-in" initial={{ scale: 0.7, y: 20, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.85, opacity: 0 }} transition={flow}>
         <motion.div animate={done ? { scale: [1, 1.12, 1], filter: ["drop-shadow(0 0 0px rgba(226,186,104,0))", "drop-shadow(0 0 26px rgba(226,186,104,.9))", "drop-shadow(0 0 8px rgba(226,186,104,.4))"] } : {}} transition={{ duration: 1.1 }}>
           <Logo size={128} mode={done ? "static" : "busy"} />

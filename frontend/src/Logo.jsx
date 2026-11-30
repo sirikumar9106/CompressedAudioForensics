@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 // VT mark: a sound-wave crossbar (the T) that keeps slithering, two converging trace arms (the V),
 // a centre stem, a scanning ring and the point where the traces meet.
+export const calm = { on: false };   // true while an overlay hides the page: background motion can rest
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const wave = (t = 0, amp = 6.5) => {
   let d = "M28 34";
@@ -20,7 +21,7 @@ function Wiggle({ speed = 4, ...p }) {
   const ref = useRef();
   useEffect(() => {
     if (still()) return;
-    let raf; const f = (ms) => { ref.current?.setAttribute("d", wave((ms / 1000) * speed)); raf = requestAnimationFrame(f); };
+    let raf; const f = (ms) => { if (!(calm.on && speed < 6)) ref.current?.setAttribute("d", wave((ms / 1000) * speed)); raf = requestAnimationFrame(f); };
     raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf);
   }, [speed]);
   return <path ref={ref} d={wave()} {...p} />;
@@ -40,7 +41,6 @@ function Defs({ id }) {
       {Object.entries(SHADES).map(([k, [c0, c1]]) => (
         <linearGradient key={k} id={id + k} gradientUnits="userSpaceOnUse" x1="30" y1="10" x2="80" y2="110"><stop offset="0" stopColor={c0} /><stop offset="1" stopColor={c1} /></linearGradient>
       ))}
-      <filter id={id + "x"} x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" floodColor="#6e4a17" floodOpacity=".35" /></filter>
     </defs>
   );
 }
@@ -54,7 +54,7 @@ export default function Logo({ size = 44, mode = "static", layoutId }) {
   return (
     <motion.svg layoutId={layoutId} width={size} height={size} viewBox="0 0 120 120" style={{ overflow: "visible" }} aria-hidden>
       <Defs id={id} />
-      <g filter={u("x")}>
+      <g>
         {busy ? (
           <>
             <circle cx="60" cy="60" r="52" stroke="#dccaa2" strokeWidth="3" {...P} opacity=".6" />
@@ -111,10 +111,11 @@ export function IntroMark({ size }) {
   }, []);
   return (
     <motion.svg layoutId="logo" ref={svg} width={size} height={size} viewBox="0 0 120 120" style={{ overflow: "visible" }}
-      animate={done ? { filter: ["drop-shadow(0 0 0 rgba(214,168,79,0))", "drop-shadow(0 0 18px rgba(214,168,79,.8))", "drop-shadow(0 0 4px rgba(214,168,79,.3))"] } : {}}
-      transition={{ duration: 1.4 }} aria-hidden>
+      aria-hidden>
       <Defs id={id} />
-      <g filter={`url(#${id}x)`}>{WIRES.map(([a, l, w, g]) => <path key={a} className="wire" d={a + tail(l)} stroke={`url(#${id}${g})`} strokeWidth={w} {...P} />)}</g>
+      <radialGradient id={id + "h"}><stop offset="0" stopColor="#e9c47a" stopOpacity=".55" /><stop offset="1" stopColor="#e9c47a" stopOpacity="0" /></radialGradient>
+      <motion.circle cx="60" cy="60" r="78" fill={`url(#${id}h)`} initial={{ opacity: 0 }} animate={{ opacity: done ? [0, 1, 0.35] : 0 }} transition={{ duration: 1.4 }} />
+      <g>{WIRES.map(([a, l, w, g]) => <path key={a} className="wire" d={a + tail(l)} stroke={`url(#${id}${g})`} strokeWidth={w} {...P} />)}</g>
       <motion.circle cx="60" cy="91" r="4.6" fill="#6e4a17" initial={{ scale: 0 }} animate={{ scale: done ? 1 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }} />
     </motion.svg>
   );
