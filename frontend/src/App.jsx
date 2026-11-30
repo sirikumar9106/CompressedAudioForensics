@@ -203,7 +203,7 @@ function Home({ onCheck, show, form, setForm }) {
   };
 
   return (
-    <Tilt className={"card glass pop" + (file ? " ready" : "")} initial={{ y: 40, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : {}} transition={{ ...flow, delay: 0.2 }}>
+    <Tilt className={"card glass pop" + (file ? " ready" : "")} initial={{ y: 40, opacity: 0 }} animate={show ? { y: 0, opacity: 1 } : { y: 40, opacity: 0 }} transition={{ ...flow, delay: 0.2 }}>
       <p className="lede">Find out whether a voice note is a real person or an AI voice clone.</p>
 
       <div className={"drop" + (over ? " over" : "") + (file ? " has" : "")} tabIndex={0} role="button"
