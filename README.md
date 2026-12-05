@@ -1,6 +1,21 @@
-# CompressedAudioForensics
+# VoxTrace · CompressedAudioForensics
 
-**Detecting AI-cloned voices in compressed, real-world audio (WhatsApp, Telegram, phone calls).**
+**Detecting AI-cloned voices in compressed, real-world audio such as WhatsApp voice notes, Telegram messages and phone calls.**
+
+VoxTrace is a research prototype: a local web app that takes one audio file, the way a person actually receives it,
+and says whether the voice is a real person or an AI voice clone, with a confidence score and charts that explain
+the decision. Everything runs on your own computer.
+
+## At a glance
+- **Problem:** free AI tools can clone a voice from a few seconds of audio, and scammers send these clones as voice
+  notes or calls. Most detectors are trained on clean studio audio, but real scam audio arrives heavily compressed.
+- **Solution:** VoxTrace, a detector built on Microsoft's WavLM-Base+ speech model, fine-tuned on six datasets
+  (about 160,000 clips, 550,259 training examples with compression) and trained on audio compressed the way messaging apps do.
+- **Result:** **95.8%** accuracy on 2,000 real-world clips it never saw (In-the-Wild), **99.1%** on 31 AI voice
+  tools it never trained on (including ElevenLabs, OpenAI, MiniMax), and it stays accurate at WhatsApp quality.
+- **Explainable:** every verdict comes with a timeline, a window-by-window replay and eight charts showing which
+  moments, pitches and model layers drove the decision, each with plain-language explanations.
+- **How we got there:** 17 logged experiments, including the ideas that failed; see [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md).
 
 ## Why this project exists
 Online voice scams are growing fast. With a few seconds of someone's voice, free AI tools can clone it, and
@@ -9,7 +24,7 @@ or the police, usually asking for money urgently. Human judgement fails against 
 detectors are trained on clean studio audio, while real scam audio arrives heavily compressed by messaging apps.
 This project builds a detector for the audio people *actually* receive: one compressed file, no original to compare.
 
-## Result
+## Results
 Two detectors, selectable in the app, built on the same design:
 
 | Model | Trained on | In-the-Wild (2,000 real-world clips) | 31 unseen AI voice tools | SpoofCeleb evaluation |
@@ -29,22 +44,30 @@ passed live tests with real and AI voices shared over WhatsApp.
 | SpoofCeleb evaluation (9 unseen attack systems) | **99.7%** | 0.2% | 0.5% | 0.2% |
 | ASVspoof 2019 LA (unseen attacks), original / Opus 16 kbps | 98.5 / 98.4% | 0.4 / 1.6% | 2.6 / 1.6% | 1.8 / 1.6% |
 
-## The model (VoxTrace)
+## How VoxTrace works
 ```
 any audio file ─► FFmpeg decode (16 kHz mono) ─► 4 s windows, 50% overlap
-   └─► WavLM-Base+ (CNN + 12 transformer layers, top 8 fine-tuned)
+   └─► WavLM-Base+ (CNN front end + 12 transformer layers, top 8 fine-tuned)
          ├─ main branch:    learned weights over all 13 layers ─► attentive stats pooling ─► MLP ─┐
          └─ texture branch: learned weights over layers 0–6    ─► attentive stats pooling ─► MLP ─┴─► summed score
-   ─► median over speech windows ─► Platt calibration ─► verdict + timeline + 6 diagnostic images
+   ─► median over speech windows ─► Platt calibration ─► verdict + timeline + explanation charts
 ```
+- **Windows:** the file is cut into overlapping 4-second windows. The final score is the middle value (median) of
+  the windows that contain speech, so one odd moment cannot decide the verdict.
+- **WavLM-Base+:** a speech model pretrained by Microsoft on 94,000 hours of audio. Its CNN front end and layers
+  1–4 are kept as they are; layers 5–12 were fine-tuned on real and AI speech.
 - **Texture branch:** diagnostics showed an earlier model judged only by how *natural* the speech sounded (top
-  WavLM layer). The second branch looks only at the low "sound texture" layers, where synthesis artefacts live.
-- **VoxTrace-Base (EXP-010):** 39,472 clips from ASVspoof 5, Fake-or-Real, LibriSeVoc, ASVspoof 2019 LA and
-  **MLAAD** (143 modern TTS systems; 31 held out for testing), each with one random MP3/Opus/AAC copy at 8–64 kbps.
-- **VoxTrace-Wild (EXP-011):** the same data + 120,000 **SpoofCeleb** clips (real celebrity speech from online
-  videos and AI voices built from it), every clip trained original + 64k + 32k, 16k for 35% and 8k for 10%:
-  **550,259 examples**, compressed on the fly. The extra in-the-wild real speech removed a hidden weakness of
-  VoxTrace-Base (it flagged 46% of real interview-style voices) and improved every real-world test.
+  WavLM layer). The second branch looks only at the low "sound texture" layers, where synthesis artefacts live
+  (EXP-008b → EXP-010).
+- **VoxTrace-Base (EXP-010):** 39,472 clips from ASVspoof 5, Fake-or-Real, LibriSeVoc,
+  ASVspoof 2019 LA and **MLAAD** (143 modern TTS systems; 31 held out for testing), each with one random
+  MP3/Opus/AAC copy at 8–64 kbps.
+- **VoxTrace-Wild (EXP-011):** the same data + 120,000 **SpoofCeleb** clips (real
+  celebrity speech from online videos and AI voices built from it), every clip trained original + 64k + 32k, 16k
+  for 35% and 8k for 10%: **550,259 examples**, compressed on the fly. The extra in-the-wild real speech removed a
+  hidden weakness of VoxTrace-Base (it flagged 46% of real interview-style voices) and improved every real-world test.
+- **Source app:** the app's "Where did you receive it?" choice tells VoxTrace which compression to expect; a codec
+  and bitrate written in the file itself take priority.
 - **Honest testing:** whole TTS systems and attack systems held out; In-the-Wild and ASVspoof 2019 eval never trained on.
 
 ![Detection rate per unseen AI voice system](mapped_results/EXP-010_modern_tts/2_unseen_tts_systems.png)
@@ -52,7 +75,7 @@ any audio file ─► FFmpeg decode (16 kHz mono) ─► 4 s windows, 50% overla
 ![VoxTrace-Base vs VoxTrace-Wild](mapped_results/EXP-011_spoofceleb_finetune/1_accuracy_all_tests.png)
 
 ## How we got here
-Full write-ups in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md); graphs for every experiment in [`mapped_results/`](mapped_results/).
+Full write-ups for every experiment are in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md); graphs for each are in [`mapped_results/`](mapped_results/).
 
 **Ideas that failed**
 - **EXP-001/002 · Δ-Net (original hypothesis).** Re-degrade the received file (μ-law) and measure how the voice
