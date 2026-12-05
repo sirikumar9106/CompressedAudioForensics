@@ -40,7 +40,7 @@ foreach ($cu in @("cu130","cu129","cu128")) {
 if (-not $ok) { Write-Host "WARNING: CUDA PyTorch not working. Update NVIDIA driver (>= 570) and re-run." }
 
 # 4. Other dependencies (torch already satisfied)
-& $vp -m pip install numpy scipy scikit-learn soundfile pyyaml pytest gradio
+& $vp -m pip install -r requirements.txt   # includes transformers (WavLM) and the web-app packages
 
 # 5. FFmpeg
 Refresh-Path
