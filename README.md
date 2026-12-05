@@ -6,6 +6,14 @@ VoxTrace is a research prototype: a local web app that takes one audio file, the
 and says whether the voice is a real person or an AI voice clone, with a confidence score and charts that explain
 the decision. Everything runs on your own computer.
 
+**Contents:** [At a glance](#at-a-glance) · [Why](#why-this-project-exists) · [Results](#results) ·
+[How VoxTrace works](#how-voxtrace-works) · [How we got here](#how-we-got-here) ·
+[Getting started](#getting-started-windows) · [Using the app](#using-the-app) ·
+[Repository layout](#repository-layout) ·
+[Data and licences](#data-and-licences) · Full experiment history: [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md)
+
+---
+
 ## At a glance
 - **Problem:** free AI tools can clone a voice from a few seconds of audio, and scammers send these clones as voice
   notes or calls. Most detectors are trained on clean studio audio, but real scam audio arrives heavily compressed.
@@ -111,54 +119,140 @@ Full write-ups for every experiment are in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.
   real celebrity voices. Retraining the same design on EXP-010's data + 120,000 SpoofCeleb clips with a stronger
   compression schedule fixed that (0.2%) and improved In-the-Wild (EER 5.0 → 3.8%) and unseen-TTS results.
 
-## Web app
-`run_app.bat` starts a local web app (FastAPI, nothing leaves the machine; uploads are deleted after analysis).
-Upload a voice note, choose VoxTrace-Wild or VoxTrace-Base, optionally pick the source app, and get a verdict, a per-window confidence timeline and six
-diagnostic images (spectrogram, time × frequency map, frequency-band and WavLM-layer importance, attention,
-acoustic profile), computed in memory and never stored. Results are probabilistic and are not legal evidence.
+---
 
-## Download the models
-Trained weights are published in release **[v1.0 – VoxTrace models](https://github.com/sirikumar9106/CompressedAudioForensics/releases/tag/v1.0)**:
+## Getting started (Windows)
+You only need the two trained models from the GitHub release to run VoxTrace. **No datasets, no training, and none
+of the archived experiments are needed.**
 
-| Model | File | Size |
+**You need**
+- Windows 10 or 11, about **8 GB of free disk space** and an internet connection for setup and the first start.
+- An **NVIDIA graphics card** is recommended (developed on an RTX 5050 laptop GPU, 8 GB). Without one the app runs on
+  the processor, just more slowly.
+- Git (optional: you can download the code as a ZIP instead).
+
+### Step 1 · Get the code
+Either clone it:
+```bash
+git clone https://github.com/sirikumar9106/CompressedAudioForensics.git
+```
+or, on the GitHub page, click **Code → Download ZIP** and extract it. You now have a folder called
+`CompressedAudioForensics` (it may be `CompressedAudioForensics-main` if you used the ZIP). Everything below happens
+inside that folder.
+
+### Step 2 · One-time setup
+Double-click **`setup.bat`** in the project folder. It:
+- finds or installs Python 3.10–3.14 and creates a private environment in `.venv\` (your other Python installs are not touched),
+- installs PyTorch with CUDA support and everything in `requirements.txt`,
+- installs FFmpeg (used to read voice notes and videos),
+- checks the graphics card and writes a log to `setup_log.txt`.
+
+It downloads a few gigabytes, so it can take 10–30 minutes. Wait until the window says *Setup finished*.
+
+### Step 3 · Download the two models
+Open release **[v1.0 – VoxTrace models](https://github.com/sirikumar9106/CompressedAudioForensics/releases/tag/v1.0)**
+and download both files under *Assets*:
+
+| Model | File (do not rename) | Size |
 |---|---|---|
 | **VoxTrace-Wild** (default) | [exp010_sc_wavlm_ft.pt](https://github.com/sirikumar9106/CompressedAudioForensics/releases/download/v1.0/exp010_sc_wavlm_ft.pt) | 381 MB |
 | **VoxTrace-Base** | [exp010_wavlm_ft.pt](https://github.com/sirikumar9106/CompressedAudioForensics/releases/download/v1.0/exp010_wavlm_ft.pt) | 381 MB |
 
-Put both files in the `models/` folder and run `run_app.bat`; the app loads whichever models it finds.
-
-## Quick start (Windows)
-| Double-click | What it does |
-|---|---|
-| `setup.bat` | One-time setup: creates the Python environment, installs PyTorch with CUDA, FFmpeg and the requirements |
-| `run_app.bat` | Starts the web app at http://127.0.0.1:7860 with **VoxTrace-Wild** and **VoxTrace-Base** to choose from |
-| `train_voxtrace_base.bat` | Builds the training set and trains + tests **VoxTrace-Base** (`models/exp010_wavlm_ft.pt`) |
-| `train_voxtrace_wild.bat` | Downloads SpoofCeleb, then trains + tests **VoxTrace-Wild** (`models/exp010_sc_wavlm_ft.pt`) |
-
-To only use the detector, download the two models above and run `setup.bat` once, then `run_app.bat`.
-To train, first fetch the datasets with `tools/download_datasets.bat` and `tools/download_mlaad.bat`
-(Hugging Face datasets need an `HF_TOKEN` with their terms accepted; links in `requirements.txt`).
-Every earlier experiment can be re-run from `archived_experiments/` or with `python experiments/<script>.py`.
-
-Manual setup on other systems:
-```bash
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu130
-pip install -r requirements.txt
+### Step 4 · Put the models in the `models` folder
+Create a folder called **`models`** in the project folder, next to `run_app.bat` (the app also creates it the first
+time it starts), and move both files into it:
 ```
-Datasets are **not** included; trained models: see *Download the models* above.
+CompressedAudioForensics/
+├── models/
+│   ├── exp010_sc_wavlm_ft.pt     ← VoxTrace-Wild
+│   └── exp010_wavlm_ft.pt        ← VoxTrace-Base
+├── run_app.bat
+├── setup.bat
+└── ...
+```
+The `models` folder is not part of the repository (model files are too large for Git), which is why you add it yourself.
+The app loads whichever of the two files it finds; one is enough.
+
+### Step 5 · Run the app
+Double-click **`run_app.bat`**. A black window opens and your browser goes to **http://127.0.0.1:7860**.
+- The **first start** also downloads Microsoft's base WavLM-Base+ model (about 380 MB) from Hugging Face; later
+  starts are offline.
+- Loading the models takes up to a minute. The window shows `[loaded] VoxTrace-Wild`, `[loaded] VoxTrace-Base` and
+  `Application startup complete` when it is ready; refresh the browser page if it opened too early.
+- **Keep the black window open** while you use the app. Close it to stop the app.
+
+That is all: `run_app.bat` is the only file you need to run from now on.
+
+### Troubleshooting
+| What you see | What to do |
+|---|---|
+| The browser says the page cannot be reached | The models are still loading: wait for `Application startup complete`, then refresh. |
+| "Detector offline" or no models under *Detection model* | The two `.pt` files are not in `models\` (check the names and the folder location), or the black window was closed. |
+| `No VoxTrace model found in models\` in the black window | Same as above: put the downloaded files in `models\` and start `run_app.bat` again. |
+| `ffmpeg` not found / a file cannot be read | Run `setup.bat` again, or install FFmpeg with `winget install Gyan.FFmpeg`, then restart `run_app.bat`. |
+| The app is slow | It is running on the processor; an NVIDIA GPU with an up-to-date driver (570 or newer) makes it much faster. Check `setup_log.txt` for `avail True`. |
+
+### Other systems (macOS / Linux, manual)
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install torch torchaudio            # or the CUDA build from https://pytorch.org
+pip install -r requirements.txt
+# install FFmpeg with your package manager, put the two .pt files in models/, then:
+python -m uvicorn src.app.server:app --host 127.0.0.1 --port 7860
+```
+Then open http://127.0.0.1:7860.
+
+## Using the app
+1. **Opening animation.** Golden wires form the VoxTrace logo (click to skip).
+2. **Home.** One card:
+   - **Drop your audio** or click to browse: voice notes, recordings or videos, up to 10 minutes. A play button lets
+     you listen before checking.
+   - **Detection model:** **VoxTrace-Wild** (default, best for real-world audio) or **VoxTrace-Base**.
+   - **Where did you receive it?** WhatsApp, Telegram, Signal, Messenger, Instagram, phone call, e-mail and others,
+     or *I don't know*. This tells VoxTrace which compression to expect.
+   - **Check authenticity.**
+3. **Authenticating.** The page blurs and a card ticks through the steps: decoding, cutting into windows,
+   listening with the chosen model, adjusting for the source, forming the verdict.
+4. **Result.** The percentage (human or AI-generated), the verdict, a real-to-AI scale, the model, source, audio
+   quality and length, and advice when the voice looks fake. A third verdict, *mostly human but one stretch looks AI*,
+   flags possible edited clips.
+5. **Check the details.** A *window replay* of every 4-second window, then eight charts: confidence over time,
+   spectrogram, which frequencies when, frequency bands overall, model layers, where the model listens, tone colour
+   of the file and acoustic measurements. **Hover** any point for a short explanation; **click** a chart and it flips
+   open into its own page with summary numbers and detailed written explanations for that file.
+6. **Back** (top right) steps back one page and flips a chart page shut; **New check** returns to the home card
+   with the audio cleared.
+
+Audio is analysed in memory on your computer and deleted straight away; nothing is uploaded anywhere. Results are
+probabilistic and are not legal evidence.
 
 ## Repository layout
 ```
-src/models/     VoxTrace detector (WavLM + main and texture branch), RawNet2, Δ-Net
-src/app/        web app: server, diagnostics, single-page UI
-src/data/       audio loading, FFmpeg codec simulation, manifests
-src/evaluation/ EER / AUC / bootstrap CI, Platt calibration
-experiments/    one script per experiment
+run_app.bat        start the web app (the only file needed to use VoxTrace)
+setup.bat          one-time setup
+models/            put the two release files here (not in Git)
+src/app/           web app: server.py (API), diagnostics.py (explanation data), static/index.html (built UI)
+frontend/          source of the web interface (React + Vite); only needed to change the UI
+src/models/        VoxTrace detector (WavLM + main and texture branch), RawNet2, Δ-Net
+src/data/          audio loading, FFmpeg codec simulation, manifests
+src/evaluation/    EER / AUC / bootstrap CI, Platt calibration
+experiments/       one Python script per experiment
+train_voxtrace_base.bat, train_voxtrace_wild.bat   retrain the two models (needs the datasets)
 archived_experiments/  launchers for every earlier experiment
-tools/          environment setup, dataset downloads, disk cleanup
-mapped_results/ graphs per experiment (EXP-001 … EXP-011)
+tools/             environment setup, dataset downloads, disk cleanup
+mapped_results/    graphs per experiment (EXP-001 … EXP-011)
+EXPERIMENT_LOG.md  every experiment: goal, data, results, decision
 ```
 
-## Data & licences
-ASVspoof 2019/5, Fake-or-Real, LibriSeVoc, In-the-Wild, MLAAD (CC BY-NC 4.0) and SpoofCeleb (CC BY 4.0) are distributed by their authors
-under their own licences and are not redistributed here. Research use only.
+**Changing the interface (optional).** Install Node.js, then in `frontend/` run `npm install` and `npm run build`.
+The build writes a single self-contained `src/app/static/index.html`, which the server uses.
+
+**Retraining (optional, not needed to use the app).** Fetch the datasets with `tools/download_datasets.bat` and
+`tools/download_mlaad.bat` (Hugging Face datasets need an `HF_TOKEN` with their terms accepted; links in
+`requirements.txt`), then run `train_voxtrace_base.bat` or `train_voxtrace_wild.bat`. Training details:
+EXP-010 and EXP-011. Earlier experiments can be re-run from
+`archived_experiments/` or with `python experiments/<script>.py`.
+
+## Data and licences
+ASVspoof 2019/5, Fake-or-Real, LibriSeVoc, In-the-Wild, MLAAD (CC BY-NC 4.0) and SpoofCeleb (CC BY 4.0) are
+distributed by their authors under their own licences and are not redistributed here. Research use only.
