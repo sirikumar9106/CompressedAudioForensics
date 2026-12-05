@@ -9,7 +9,7 @@ the decision. Everything runs on your own computer.
 **Contents:** [At a glance](#at-a-glance) · [Why](#why-this-project-exists) · [Results](#results) ·
 [How VoxTrace works](#how-voxtrace-works) · [How we got here](#how-we-got-here) ·
 [Getting started](#getting-started-windows) · [Using the app](#using-the-app) ·
-[Repository layout](#repository-layout) ·
+[Repository layout](#repository-layout) · [Presenting this project](#presenting-this-project) ·
 [Data and licences](#data-and-licences) · Full experiment history: [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md)
 
 ---
@@ -37,11 +37,12 @@ Two detectors, selectable in the app, built on the same design:
 
 | Model | Trained on | In-the-Wild (2,000 real-world clips) | 31 unseen AI voice tools | SpoofCeleb evaluation |
 |---|---|---|---|---|
-| **VoxTrace-Wild** (default, EXP-011) | 5 datasets + 120,000 in-the-wild celebrity clips (SpoofCeleb), 64/32/16/8 kbps | **95.8%** (EER 3.8%) | **99.1%** (EER 0.7%) | **99.7%** |
-| **VoxTrace-Base** (EXP-010) | 5 datasets incl. 143 modern TTS / cloning systems (MLAAD) | 94.8% (EER 5.0%) | 98.7% (EER 1.3%) | 75.0% |
+| **VoxTrace-Wild** (default, [EXP-011](EXPERIMENT_LOG.md#exp-011)) | 5 datasets + 120,000 in-the-wild celebrity clips (SpoofCeleb), 64/32/16/8 kbps | **95.8%** (EER 3.8%) | **99.1%** (EER 0.7%) | **99.7%** |
+| **VoxTrace-Base** ([EXP-010](EXPERIMENT_LOG.md#exp-010)) | 5 datasets incl. 143 modern TTS / cloning systems (MLAAD) | 94.8% (EER 5.0%) | 98.7% (EER 1.3%) | 75.0% |
 
 All test sets were never used for training. The 31 tools include ElevenLabs, OpenAI, MiniMax and Qwen. Both models
-passed live tests with real and AI voices shared over WhatsApp.
+passed live tests with real and AI voices shared over WhatsApp. Terms such as EER and "false alarm" are explained in
+the [glossary](EXPERIMENT_LOG.md#glossary).
 
 ![Real-world benchmark across experiments](mapped_results/journey_in_the_wild.png)
 
@@ -66,11 +67,11 @@ any audio file ─► FFmpeg decode (16 kHz mono) ─► 4 s windows, 50% overla
   1–4 are kept as they are; layers 5–12 were fine-tuned on real and AI speech.
 - **Texture branch:** diagnostics showed an earlier model judged only by how *natural* the speech sounded (top
   WavLM layer). The second branch looks only at the low "sound texture" layers, where synthesis artefacts live
-  (EXP-008b → EXP-010).
-- **VoxTrace-Base (EXP-010):** 39,472 clips from ASVspoof 5, Fake-or-Real, LibriSeVoc,
+  ([EXP-008b](EXPERIMENT_LOG.md#exp-008b) → [EXP-010](EXPERIMENT_LOG.md#exp-010)).
+- **VoxTrace-Base ([EXP-010](EXPERIMENT_LOG.md#exp-010)):** 39,472 clips from ASVspoof 5, Fake-or-Real, LibriSeVoc,
   ASVspoof 2019 LA and **MLAAD** (143 modern TTS systems; 31 held out for testing), each with one random
   MP3/Opus/AAC copy at 8–64 kbps.
-- **VoxTrace-Wild (EXP-011):** the same data + 120,000 **SpoofCeleb** clips (real
+- **VoxTrace-Wild ([EXP-011](EXPERIMENT_LOG.md#exp-011)):** the same data + 120,000 **SpoofCeleb** clips (real
   celebrity speech from online videos and AI voices built from it), every clip trained original + 64k + 32k, 16k
   for 35% and 8k for 10%: **550,259 examples**, compressed on the fly. The extra in-the-wild real speech removed a
   hidden weakness of VoxTrace-Base (it flagged 46% of real interview-style voices) and improved every real-world test.
@@ -83,27 +84,28 @@ any audio file ─► FFmpeg decode (16 kHz mono) ─► 4 s windows, 50% overla
 ![VoxTrace-Base vs VoxTrace-Wild](mapped_results/EXP-011_spoofceleb_finetune/1_accuracy_all_tests.png)
 
 ## How we got here
-Full write-ups for every experiment are in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md); graphs for each are in [`mapped_results/`](mapped_results/).
+Full write-ups for every experiment are in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md) (start with its
+[summary table](EXPERIMENT_LOG.md#summary-of-all-experiments)); graphs for each are in [`mapped_results/`](mapped_results/).
 
 **Ideas that failed**
-- **EXP-001/002 · Δ-Net (original hypothesis).** Re-degrade the received file (μ-law) and measure how the voice
+- **[EXP-001](EXPERIMENT_LOG.md#exp-001)/[002](EXPERIMENT_LOG.md#exp-002) · Δ-Net (original hypothesis).** Re-degrade the received file (μ-law) and measure how the voice
   representation shifts. Pre-registered pilot: the shift (AUC 0.91–0.95) was *weaker* than the plain embedding
   (0.97–0.98) and partly a loudness cue. Rejected and kept as a documented negative result.
-- **EXP-009a/b · Spectrogram "fingerprint" images + CNN.** Mel, fine-spectrum and phase pictures with ResNet-18:
+- **[EXP-009a](EXPERIMENT_LOG.md#exp-009a)/[b](EXPERIMENT_LOG.md#exp-009b) · Spectrogram "fingerprint" images + CNN.** Mel, fine-spectrum and phase pictures with ResNet-18:
   91–93% vs 98–99% for WavLM. Phase information does not survive compression (stability 0.08); keeping only
   compression-stable features dropped the CNN to 85–87%, and fusing it with WavLM was significantly worse in all
   9 conditions (McNemar p < 0.001). Image route closed.
 
 **Lab successes that failed in real life**
-- **EXP-003 → 006 · Frozen WavLM + bitrate-aware calibration (method F).** The official RawNet2 baseline lost
+- **[EXP-003](EXPERIMENT_LOG.md#exp-003) → [006](EXPERIMENT_LOG.md#exp-006) · Frozen WavLM + bitrate-aware calibration (method F).** The official RawNet2 baseline lost
   15 points of accuracy at 8 kbps. A frozen WavLM front end with a linear probe reached EER 1–2% at every bitrate;
   per-bitrate calibration chosen from the app's "source app" dropdown and RawBoost augmentation gave
   **98–99% down to 16 kbps and 95% at 8 kbps**, including Opus (WhatsApp) and AAC it never saw, robust to
   re-compression (forwarded voice notes). Built into a web app.
-- **EXP-007 · Reality check.** A live recording of a real voice was called AI. On In-the-Wild, method F called
+- **[EXP-007](EXPERIMENT_LOG.md#exp-007) · Reality check.** A live recording of a real voice was called AI. On In-the-Wild, method F called
   **83.8% of real voices AI**. Cause: all "real" training speech came from one studio corpus (VCTK), so any other
   microphone or room looked "not real". Lesson: lab accuracy on one corpus says nothing about real life.
-- **EXP-008/008b · Fine-tuning on diverse real speech.** Partially fine-tuned WavLM on ASVspoof 5, Fake-or-Real,
+- **[EXP-008](EXPERIMENT_LOG.md#exp-008)/[008b](EXPERIMENT_LOG.md#exp-008b) · Fine-tuning on diverse real speech.** Partially fine-tuned WavLM on ASVspoof 5, Fake-or-Real,
   LibriSeVoc and ASVspoof 2019, balanced inside every dataset. False alarms fell 83.8% → 2.1% and accuracy rose to
   84.5%, and the live test on a real voice passed. But **every clip from a modern online voice-cloning tool scored
   "100% human"**. New per-file diagnostics (removing frequency bands / WavLM layers and measuring the score change)
@@ -111,11 +113,11 @@ Full write-ups for every experiment are in [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.
   fakes were all older-generation TTS.
 
 **What worked**
-- **EXP-010 · VoxTrace-Base.** Modern TTS fakes (MLAAD), a texture branch on the low layers and more fine-tuned
+- **[EXP-010](EXPERIMENT_LOG.md#exp-010) · VoxTrace-Base.** Modern TTS fakes (MLAAD), a texture branch on the low layers and more fine-tuned
   layers: In-the-Wild 84.5% → 94.6%, 98.5% on 31 unseen TTS systems, and the first model to pass the live test.
-- **EXP-010b · Standby for re-compressed audio (not deployed).** A copy of EXP-010 topped up on audio compressed
+- **[EXP-010b](EXPERIMENT_LOG.md#exp-010b) · Standby for re-compressed audio (not deployed).** A copy of EXP-010 topped up on audio compressed
   twice: fewer false alarms on forwarded audio, but more missed fakes and a lower lab score, so it was kept aside.
-- **EXP-011 · VoxTrace-Wild.** Tested EXP-010 on SpoofCeleb: it caught 98.8% of the fakes but flagged 46% of the
+- **[EXP-011](EXPERIMENT_LOG.md#exp-011) · VoxTrace-Wild.** Tested EXP-010 on SpoofCeleb: it caught 98.8% of the fakes but flagged 46% of the
   real celebrity voices. Retraining the same design on EXP-010's data + 120,000 SpoofCeleb clips with a stronger
   compression schedule fixed that (0.2%) and improved In-the-Wild (EER 5.0 → 3.8%) and unseen-TTS results.
 
@@ -250,8 +252,25 @@ The build writes a single self-contained `src/app/static/index.html`, which the 
 **Retraining (optional, not needed to use the app).** Fetch the datasets with `tools/download_datasets.bat` and
 `tools/download_mlaad.bat` (Hugging Face datasets need an `HF_TOKEN` with their terms accepted; links in
 `requirements.txt`), then run `train_voxtrace_base.bat` or `train_voxtrace_wild.bat`. Training details:
-EXP-010 and EXP-011. Earlier experiments can be re-run from
+[EXP-010](EXPERIMENT_LOG.md#exp-010) and [EXP-011](EXPERIMENT_LOG.md#exp-011). Earlier experiments can be re-run from
 `archived_experiments/` or with `python experiments/<script>.py`.
+
+## Presenting this project
+A suggested slide order, with where to find each part:
+
+| # | Slide | Source |
+|---|---|---|
+| 1 | Title: VoxTrace, detecting AI-cloned voices in compressed real-world audio | this README |
+| 2 | The problem: voice-clone scams; detectors fail on compressed audio | [Why this project exists](#why-this-project-exists) |
+| 3 | Goal and approach in one picture | [How VoxTrace works](#how-voxtrace-works) (pipeline diagram) |
+| 4 | Data: six datasets, 31 AI tools and whole datasets kept out for honest testing | [How VoxTrace works](#how-voxtrace-works), [EXP-010](EXPERIMENT_LOG.md#exp-010), [EXP-011](EXPERIMENT_LOG.md#exp-011) |
+| 5 | The journey: ideas that failed and why | [How we got here](#how-we-got-here), `mapped_results/journey_in_the_wild.png` |
+| 6 | The turning point: lab success, real-world failure (83.8% false alarms) | [EXP-007](EXPERIMENT_LOG.md#exp-007) |
+| 7 | Explainability found the cause: the model only judged naturalness | [EXP-008b](EXPERIMENT_LOG.md#exp-008b) |
+| 8 | The fix: modern fakes + texture branch, then in-the-wild data | [EXP-010](EXPERIMENT_LOG.md#exp-010), [EXP-011](EXPERIMENT_LOG.md#exp-011) |
+| 9 | Results tables and graphs | [Results](#results), `mapped_results/EXP-011_spoofceleb_finetune/` |
+| 10 | Live demo of the app | [Using the app](#using-the-app) |
+| 11 | Limitations and future work | [Limitations](EXPERIMENT_LOG.md#limitations-and-open-questions) |
 
 ## Data and licences
 ASVspoof 2019/5, Fake-or-Real, LibriSeVoc, In-the-Wild, MLAAD (CC BY-NC 4.0) and SpoofCeleb (CC BY 4.0) are

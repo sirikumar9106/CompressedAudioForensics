@@ -4,6 +4,10 @@ Every experiment behind VoxTrace, in the order the project developed: what was t
 out, and what was decided. Failed ideas are kept on purpose; they explain why the final design looks the way it does.
 Graphs for each experiment are in [`mapped_results/`](mapped_results/) (linked from each entry).
 
+New to the project? Start with the [README](README.md): what VoxTrace is, its [results](README.md#results), how it
+[works](README.md#how-voxtrace-works), and [how to download the models and run the app](README.md#getting-started-windows).
+This log is the evidence behind the README's [How we got here](README.md#how-we-got-here) section.
+
 **Contents:** [Summary of all experiments](#summary-of-all-experiments) · [How to read an entry](#how-to-read-an-entry) ·
 [Glossary](#glossary) · [Phase 1](#phase-1--the-original-idea-δ-net) · [Phase 2](#phase-2--frozen-wavlm-and-compression-aware-calibration) ·
 [Phase 3](#phase-3--the-real-world-reality-check) · [Phase 4](#phase-4--an-image-based-alternative) ·
@@ -11,7 +15,9 @@ Graphs for each experiment are in [`mapped_results/`](mapped_results/) (linked f
 
 ## Summary of all experiments
 17 experiments over four days (24–27 November 2026). The two final models are **VoxTrace-Base** ([EXP-010](#exp-010)) and
-**VoxTrace-Wild** ([EXP-011](#exp-011)).
+**VoxTrace-Wild** ([EXP-011](#exp-011)); both are in release
+[v1.0](https://github.com/sirikumar9106/CompressedAudioForensics/releases/tag/v1.0) and run in the app as described in the
+README's [Getting started](README.md#getting-started-windows).
 
 | Experiment | Date | Question | Key result | Outcome |
 |---|---|---|---|---|
@@ -312,6 +318,7 @@ Modern AI voices, a second "texture" judge and finally in-the-wild data produced
 - **Caveats:** MLAAD held-out reals are audiobooks (same family as training reals) → In-the-Wild is the more honest real-world number. False alarms rose 2.1 → 7.1%.
 - **Decision:** EXP-010 is the deployed model (web app default; since EXP-011 it is the alternative **VoxTrace-Base**, and VoxTrace-Wild is the default). Backup for extreme re-compression evaluated separately (EXP-010b, not deployed).
 - **Graphs:** [`mapped_results/EXP-010_modern_tts/`](mapped_results/EXP-010_modern_tts/).
+- **Use it:** `exp010_wavlm_ft.pt` in release v1.0 → `models/` → `run_app.bat` ([README · Getting started](README.md#getting-started-windows)); retrain with `train_voxtrace_base.bat`.
 
 <a id="exp-010b"></a>
 ### EXP-010b · 2026-11-25 · Standby copy of EXP-010 for re-compressed audio (NOT deployed) — **BETTER ON DOUBLE-COMPRESSED REAL-WORLD AUDIO, WORSE ON LAB DATA; kept as standby**
@@ -344,8 +351,11 @@ Modern AI voices, a second "texture" judge and finally in-the-wild data produced
 - **Live test (user, app):** 2 real voices (own voice, film audio) + 1 AI clone, all correct; layer occlusion shows the top WavLM layers now vote **AI** on the clone (they voted "human" for every clone under EXP-008b).
 - **Decision:** both models kept and selectable in the app; **VoxTrace-Wild is the default**, VoxTrace-Base the alternative. Diagnostic images are no longer saved to disk.
 - **Graphs:** [`mapped_results/EXP-011_spoofceleb_finetune/`](mapped_results/EXP-011_spoofceleb_finetune/).
+- **Use it:** `exp010_sc_wavlm_ft.pt` in release v1.0 → `models/` → `run_app.bat` ([README · Getting started](README.md#getting-started-windows)); retrain with `train_voxtrace_wild.bat`. How the app explains each verdict: [README · Using the app](README.md#using-the-app).
 
 ## Limitations and open questions
+These also close the presentation outline in the README ([Presenting this project](README.md#presenting-this-project)).
+
 - **False alarms remain:** VoxTrace-Wild still flags about 5% of real In-the-Wild voices as AI (7% at WhatsApp
   quality), so a verdict should prompt a check (call the person back), not an accusation.
 - **Very low quality:** phone-call quality (8 kbps, narrowband codecs such as AMR) was trained on less and tested
@@ -357,3 +367,5 @@ Modern AI voices, a second "texture" judge and finally in-the-wild data produced
 - **Statistics:** [EXP-011](#exp-011)'s comparison was not followed by a McNemar significance test; SpoofCeleb's evaluation
   shares the recording style of its training data, so In-the-Wild and MLAAD are the cleaner comparisons.
 - **Not evidence:** results are probabilities from a research prototype and are not legal evidence.
+
+[Back to the README](README.md) · [Back to the summary](#summary-of-all-experiments)
