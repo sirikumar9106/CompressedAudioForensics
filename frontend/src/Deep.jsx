@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import {
   ACOUSTIC, AI, Attention, BandMap, Bars, HUMAN, Plot, Spectrogram, Spectrum, Timeline,
   cardList, fmt, line, nearest, pct, secs, ticks, BandBars, LayerBars,
@@ -366,25 +367,29 @@ const rectOf = (id) => {
   return r || { left: innerWidth * 0.3, top: innerHeight * 0.3, width: innerWidth * 0.4, height: innerHeight * 0.4 };
 };
 /** Where the page sits when it is "inside" its card: shrunk onto the card and turned edge-on. Transforms only, so it stays smooth. */
+const tf = (x, y, s, deg) => `perspective(2200px) translate(${x}, ${y}) scale(${s}) rotateY(${deg}deg)`;
 const onCard = (id) => {
   const c = rectOf(id);
-  return { rotateY: -90, scale: c.width / innerWidth, x: c.left + c.width / 2 - innerWidth / 2, y: c.top + c.height / 2 - innerHeight / 2 };
+  return { transform: tf(`${c.left + c.width / 2 - innerWidth / 2}px`, `${c.top + c.height / 2 - innerHeight / 2}px`, c.width / innerWidth, -90) };
 };
 // The card on the details page turns its first 90 degrees (Details.jsx); this page turns the last 90 and grows, and the reverse on Back.
 export const FLIP = { half: 0.4, page: 0.75 };
+// All page motion is one CSS transform, so it runs on the compositor and is not held up by rendering.
 const pageVariants = {
   closed: ({ id }) => onCard(id),
-  open: { rotateY: 0, scale: 1, x: 0, y: 0, transition: { delay: FLIP.half - 0.02, duration: FLIP.page, ease: [0.16, 0.8, 0.3, 1] } },
+  open: { transform: tf("0px", "0px", 1, 0), transition: { delay: FLIP.half - 0.02, duration: FLIP.page, ease: [0.16, 0.8, 0.3, 1] } },
   gone: ({ id, mode }) => mode === "slide"
-    ? { x: "-105vw", scale: 0.9, rotateY: 0, transition: { type: "spring", stiffness: 90, damping: 19, mass: 1.1 } }
+    ? { transform: tf("-105vw", "0px", 0.9, 0), transition: { duration: 0.95, ease: [0.22, 1.06, 0.36, 1] } }
     : { ...onCard(id), transition: { duration: 0.55, ease: [0.6, 0, 0.84, 0.2] } },
 };
 
 export default function Deep({ id, r }) {
+  // Build the heavy page while the card is still turning edge-on, not in the same frame as the click.
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 240); return () => clearTimeout(t); }, []);
   return (
-    <motion.div className="deep" custom={{ id, mode: "flip" }} variants={pageVariants} initial="closed" animate="open" exit="gone"
-      style={{ transformPerspective: 2200 }}>
-      <div className="scroll"><DeepBody id={id} r={r} /></div>
+    <motion.div className="deep" custom={{ id, mode: "flip" }} variants={pageVariants} initial="closed" animate="open" exit="gone">
+      <div className="scroll">{ready && <DeepBody id={id} r={r} />}</div>
     </motion.div>
   );
 }
