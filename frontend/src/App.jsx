@@ -16,11 +16,14 @@ const fromHash = () => {
 const go = (p) => { location.hash = p === "home" ? "" : "/" + p; };
 
 // Pages sit on one horizontal track; forward slides left, back slides right.
+// One CSS transform per page, so the slide runs on the compositor and is not held up by rendering.
+const pageAt = (x, s, deg) => `perspective(1600px) translateX(${x}vw) scale(${s}) rotateY(${deg}deg)`;
 const slide = {
-  enter: (d) => ({ x: `${d * 105}vw`, scale: 0.9, rotateY: d * -10 }),
-  center: { x: 0, scale: 1, rotateY: 0 },
-  exit: (d) => ({ x: `${d * -105}vw`, scale: 0.9, rotateY: d * 10 }),
+  enter: (d) => ({ transform: pageAt(d * 105, 0.9, d * -10) }),
+  center: { transform: pageAt(0, 1, 0) },
+  exit: (d) => ({ transform: pageAt(d * -105, 0.9, d * 10) }),
 };
+const slideMove = { duration: 1.0, ease: [0.22, 1.06, 0.36, 1] };   // eases in, settles with a slight give
 
 const ICON = {
   phone: <svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" /></svg>,
@@ -97,8 +100,8 @@ export default function App() {
             <IntroMark size={190} />
             <motion.h1 layoutId="word" className="word big">
               {[..."VoxTrace"].map((c, i) => (
-                <motion.span key={i} className={i === 0 || i === 3 ? "vt" : ""} style={{ display: "inline-block" }} initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 3.2 + i * 0.07, duration: 0.8, ease: [0.2, 0.9, 0.25, 1] }}>{c}</motion.span>
+                <motion.span key={i} className={i === 0 || i === 3 ? "vt" : ""} style={{ display: "inline-block" }} initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }} transition={{ delay: 3.2 + i * 0.07, duration: 0.8, ease: [0.2, 0.9, 0.25, 1] }}>{c}</motion.span>
               ))}
             </motion.h1>
             <motion.p className="muted" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 3.9 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>Voice authenticity check for compressed audio</motion.p>
@@ -129,7 +132,7 @@ export default function App() {
       <div className="stage">
         <AnimatePresence initial={false} custom={dir} mode="popLayout">
           <motion.main key={page} className={"page pg-" + page} custom={dir} variants={slide} style={{ willChange: "transform" }}
-            initial={intro ? false : "enter"} animate="center" exit="exit" transition={flow}>
+            initial={intro ? false : "enter"} animate="center" exit="exit" transition={slideMove}>
             {page === "home" && <Home onCheck={check} show={!intro} form={form} setForm={setForm} />}
             {page === "result" && res && <Result r={res} onNew={newCheck} />}
             {page === "details" && res && <Details r={res} open={card} onOpen={(id) => go("details/" + id)} />}
