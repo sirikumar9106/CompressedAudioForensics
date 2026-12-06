@@ -352,18 +352,22 @@ export function Acoustic({ a }) {
 }
 
 /* ---------- page ---------- */
+// Turning is written as a plain CSS transform so it runs on the compositor (WAAPI) and keeps going smoothly
+// even while the detail page is being built on the main thread.
+const turn = (deg) => `perspective(1400px) rotateY(${deg}deg)`;
 function Card({ id, title, note, children, i, wide, onOpen, flipped }) {
   const open = onOpen && (() => onOpen(id));
   return (
-    <motion.article data-card={id} className={"chart glass pop" + (wide ? " wide" : "") + (open ? " openable" : "")}
-      initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: "-40px" }}
-      animate={{ rotateY: flipped ? 90 : 0 }} style={{ transformPerspective: 1400 }}
-      transition={{ type: "spring", stiffness: 80, damping: 18, delay: (i % 2) * 0.08,
+    <motion.div className={"card-slot" + (wide ? " wide" : "")} initial={{ y: 40, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }}
+      viewport={{ once: true, margin: "-40px" }} transition={{ type: "spring", stiffness: 80, damping: 18, delay: (i % 2) * 0.08 }}>
+      <motion.article data-card={id} className={"chart glass pop" + (open ? " openable" : "")}
+        initial={false} animate={{ transform: turn(flipped ? 90 : 0) }}
         // turning over: the first half of the flip, then the page takes over; turning back waits for the page to fold in
-        rotateY: flipped ? { duration: 0.4, ease: [0.5, 0, 0.85, 0.35] } : { delay: 0.5, duration: 0.6, ease: [0.15, 0.65, 0.3, 1] } }}
-      onClick={open} onKeyDown={(e) => open && e.key === "Enter" && open()} tabIndex={open ? 0 : undefined} role={open ? "button" : undefined}>
-      <h3>{title}{open && <span className="more">Open in detail</span>}</h3><p className="note">{note}</p>{children}
-    </motion.article>
+        transition={flipped ? { duration: 0.4, ease: [0.5, 0, 0.85, 0.35] } : { delay: 0.5, duration: 0.6, ease: [0.15, 0.65, 0.3, 1] }}
+        onClick={open} onKeyDown={(e) => open && e.key === "Enter" && open()} tabIndex={open ? 0 : undefined} role={open ? "button" : undefined}>
+        <h3>{title}{open && <span className="more">Open in detail</span>}</h3><p className="note">{note}</p>{children}
+      </motion.article>
+    </motion.div>
   );
 }
 
