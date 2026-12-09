@@ -133,6 +133,9 @@ of the archived experiments are needed.**
   the processor, just more slowly.
 - Git (optional: you can download the code as a ZIP instead).
 
+> **Older GPU or no NVIDIA GPU?** Follow [`docs/SETUP_RUN_ONLY.txt`](docs/SETUP_RUN_ONLY.txt) instead of `setup.bat`:
+> it installs only what is needed to run the app (PyTorch 2.7.1 for CUDA 11.8, or the CPU build).
+
 ### Step 1 · Get the code
 Either clone it:
 ```bash
