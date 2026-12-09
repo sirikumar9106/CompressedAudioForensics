@@ -1,4 +1,3 @@
-# Full training environment. To only RUN the app on an older or non-NVIDIA laptop, see docs/SETUP_RUN_ONLY.txt
 # ---------------------------------------------------------------------------
 # CompressedAudioForensics (Δ-Net) — Python dependencies
 # Tested: Python 3.12, Windows 11, NVIDIA RTX 50-series (CUDA 13.0 wheels)
